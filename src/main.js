@@ -48,6 +48,7 @@ const state = {
   range: { from: monthStartStr(), to: todayStr() },
   proyekFilter: '',
   sync: { state: 'idle', pending: 0, lastSync: null },
+  pendingUpdate: null,
 };
 
 let toastInstance = null;
@@ -1545,6 +1546,11 @@ function setupEventListeners() {
     const banner = qs('update-banner');
     if (banner) banner.classList.add('d-none');
   });
+  const updateNow = qs('btn-update-now');
+  if (updateNow) updateNow.addEventListener('click', () => {
+    const info = state.pendingUpdate;
+    if (info && info.url) void installAppUpdate(info.url);
+  });
   qs('nomor-gate-form').addEventListener('submit', handleNomorGateSubmit);
   qs('btn-nomor-gate-skip').addEventListener('click', handleNomorGateSkip);
   qs('sync-badge').addEventListener('click', () => {
@@ -1629,14 +1635,35 @@ function setupEventListeners() {
 function showUpdateBanner(info) {
   const banner = qs('update-banner');
   if (!banner || !info) return;
+  state.pendingUpdate = info;
   const text = qs('update-banner-text');
   const link = qs('update-banner-link');
+  const btn = qs('btn-update-now');
   if (text) text.textContent = info.notes ? info.notes : 'Data Anda tetap aman di server. Pasang versi terbaru bila siap.';
   if (link && info.url) {
     link.href = info.url;
     link.classList.remove('d-none');
   }
+  if (btn && info.url) {
+    btn.classList.remove('d-none');
+  }
   banner.classList.remove('d-none');
+}
+
+async function installAppUpdate(url) {
+  if (!url) return;
+  const updater = window.Capacitor && window.Capacitor.Plugins ? window.Capacitor.Plugins.Updater : null;
+  if (!updater || typeof updater.installUpdate !== 'function') {
+    window.open(url, '_blank', 'noopener');
+    return;
+  }
+  try {
+    await updater.installUpdate({ url });
+  } catch (error) {
+    const msg = error && error.message ? error.message : 'Gagal memasang pembaruan.';
+    window.alert(msg);
+    window.open(url, '_blank', 'noopener');
+  }
 }
 
 /* ============================== MULAI ============================== */
