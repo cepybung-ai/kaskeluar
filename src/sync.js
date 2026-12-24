@@ -249,7 +249,7 @@ export async function checkAppVersion() {
   const apiBase = getApiBase();
   if (!apiBase) return null;
   try {
-    const { response, data } = await fetchJson(`${apiBase}/version.json`, { method: 'GET', headers: {} });
+    const { response, data } = await fetchJson(`${apiBase}/version.json?t=${Date.now()}`, { method: 'GET', headers: {} });
     if (!response.ok || !data) return null;
     const remote = String(data.version || '').trim();
     if (!remote || !isNewerVersion(remote, APP_VERSION)) return null;
