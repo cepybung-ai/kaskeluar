@@ -14,7 +14,7 @@ const NOMOR_STORAGE = 'kaskeluar_nomor';
 const NOMOR_GATE_STORAGE = 'kaskeluar_nomor_selesai';
 
 export const DEFAULT_API_BASE = 'https://apps.co-id.id/api/kaskeluar';
-export const APP_VERSION = '1.0.1';
+export const APP_VERSION = '1.0.2';
 
 let db = null;
 let fallback = false;

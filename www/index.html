@@ -149,7 +149,7 @@
 
         <div class="mb-3">
           <label for="expense-nominal" class="form-label small fw-semibold text-secondary mb-1">Nominal (Rp)</label>
-          <input type="number" id="expense-nominal" class="form-control form-control-lg fw-bold bg-light" placeholder="0" min="1" step="1" inputmode="numeric" required>
+          <input type="text" id="expense-nominal" class="form-control form-control-lg fw-bold bg-light" placeholder="0" maxlength="17" inputmode="numeric" autocomplete="off" required>
         </div>
 
         <div class="mb-4">
@@ -355,7 +355,7 @@
 
           <div class="mb-1">
             <label for="worker-upah" class="form-label small fw-semibold text-secondary mb-1">Upah Harian (Rp)</label>
-            <input type="number" id="worker-upah" class="form-control bg-light" min="0" step="1" inputmode="numeric" placeholder="0">
+            <input type="text" id="worker-upah" class="form-control bg-light" maxlength="17" inputmode="numeric" autocomplete="off" placeholder="0">
             <div class="form-text">Boleh dikosongkan. Isi 0 bila belum ditentukan.</div>
           </div>
         </div>
@@ -364,6 +364,28 @@
           <button type="submit" class="btn btn-teal fw-bold">Simpan</button>
         </div>
       </form>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PEMBARUAN APLIKASI -->
+<div class="modal fade" id="update-modal" tabindex="-1" aria-labelledby="update-modal-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content border-0 rounded-4">
+      <div class="modal-header border-0 pb-2">
+        <h6 class="modal-title fw-bold" id="update-modal-title">Pembaruan Aplikasi</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+      </div>
+      <div class="modal-body pt-1">
+        <p class="small text-muted mb-2" id="update-modal-version"></p>
+        <div class="alert alert-warning py-2 small mb-3" id="update-modal-notes"></div>
+        <p class="small text-muted mb-0" id="update-modal-hint"></p>
+        <div class="alert alert-danger py-2 small mt-3 mb-0 d-none" id="update-modal-error" role="alert"></div>
+      </div>
+      <div class="modal-footer border-0 pt-0 d-flex justify-content-between gap-2">
+        <button type="button" class="btn btn-light fw-semibold" data-bs-dismiss="modal">Nanti</button>
+        <button type="button" id="btn-update-modal-now" class="btn btn-teal fw-bold"><i class="bi bi-cloud-arrow-down me-1"></i>Perbarui Sekarang</button>
+      </div>
     </div>
   </div>
 </div>
@@ -465,6 +487,6 @@
 </div>
 
 <script src="vendor/bootstrap/bootstrap.bundle.min.js" defer></script>
-<script src="js/app.js?v=7" defer></script>
+<script src="js/app.js?v=8" defer></script>
 </body>
 </html>

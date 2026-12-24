@@ -13,6 +13,10 @@ Aplikasi lain di `apps.co-id.id` tidak diubah. API diletakkan di subfolder sendi
 
 - **Beranda:** total pengeluaran hari ini, jumlah transaksi, pecahan tunai/transfer, ringkasan kategori "Uang Lari Ke Mana?", dan catatan terakhir. Ketuk catatan untuk mengubah atau menghapus.
 - **Catat:** tanggal, **judul proyek / pekerjaan** (misalnya "Pengecoran masjid" atau "Bangun kelas"; ada saran dari proyek yang sudah pernah dipakai), kategori Belanja / Gaji & Kasbon / Operasional, pekerja + jenis Bayar Gaji / Ambil Kasbon untuk kategori gaji, keterangan, nominal, metode Tunai / Transfer. Kolom proyek boleh dikosongkan.
+
+- **Nominal otomatis ribuan:** saat mengetik nominal (dan upah harian pekerja), angka diformat dengan titik ribuan, misalnya mengetik `1000` langsung menjadi `1.000`. Saat disimpan, titik dibuang dan yang tersimpan tetap angka murni.
+
+- **Pembaruan aplikasi di HP:** saat aplikasi dibuka, aplikasi memeriksa `version.json` di server. Bila ada versi lebih baru, muncul banner dan dialog **Pembaruan Versi** berisi catatan rilis. Bila pengguna menekan **Perbarui Sekarang**, APK pembaruan diunduh lalu pemasang Android terbuka; pengguna cukup konfirmasi pasang di layar sistem dan data tetap aman. Tidak perlu mencari/mengunduh APK secara manual.
 - **Pekerja & Kasbon:** daftar pekerja, tambah/ubah/hapus pekerja, sisa kasbon per pekerja, dan total sisa kasbon.
 - **Laporan:** rekap per rentang tanggal, filter proyek, rekap **Total per Proyek**, **Download Excel** (CSV dengan pemisah `;` dan BOM UTF-8, bisa dibuka Excel), dan **Kirim WA** (opsional; teks laporan nyata lewat `wa.me` termasuk total per proyek, dikirim ke nomor WA tujuan yang diisi di Pengaturan).
 - **Proyek:** setiap catatan pengeluaran dan setiap pembayaran gaji/kasbon punya kolom `proyek` (teks bebas, maksimal 150 karakter). Sisa kasbon tetap dihitung per pekerja, mencakup semua proyek, agar aturan kasbon tidak berubah.
@@ -39,12 +43,14 @@ Sisa kasbon dihitung per pekerja dari catatan aktif kategori Gaji & Kasbon, diur
 │   ├── config.php          # kredensial asli (TIDAK ikut GitHub)
 │   ├── db.php              # koneksi PDO, CORS, validasi
 │   ├── akun.php            # endpoint nomor HP/WA -> kunci perangkat
-│   └── sync.php            # endpoint GET dan POST
+│   ├── sync.php            # endpoint GET dan POST
+│   └── version.json        # versi terbaru untuk pemberitahuan pembaruan APK
 ├── database.sql            # struktur tabel MySQL
 ├── src/                    # kode sumber aplikasi web
 │   ├── main.js
 │   ├── db.js               # IndexedDB + cadangan localStorage
-│   ├── sync.js             # antrean dan penggabungan data
+│   ├── sync.js             # antrean, penggabungan data, cek versi aplikasi
+│   ├── restore.js          # validasi dan penggabungan berkas backup JSON
 │   ├── files.js            # unduh/bagikan berkas di web dan APK
 │   └── format.js
 ├── www/                    # aplikasi siap jalan (juga dipakai Capacitor)
@@ -53,7 +59,11 @@ Sisa kasbon dihitung per pekerja dari catatan aktif kategori Gaji & Kasbon, diur
 │   ├── js/app.js           # hasil bundel esbuild
 │   └── vendor/             # Bootstrap 5.3.3 + Bootstrap Icons lokal
 ├── android/                # proyek Android Capacitor
+│   └── app/src/main/java/id/kaskeluar/app/
+│       ├── MainActivity.java
+│       └── UpdaterPlugin.java  # unduh APK + buka pemasang Android
 ├── scripts/build.mjs       # build aset lokal + bundel JS
+├── shots/                  # tangkapan layar (bukan bagian aplikasi)
 ├── capacitor.config.json
 ├── package.json
 ├── .gitignore
@@ -92,7 +102,7 @@ Sisa kasbon dihitung per pekerja dari catatan aktif kategori Gaji & Kasbon, diur
 
 3. **Unggah API**
    - Lewat **File Manager** atau FTP, buat folder `public_html/api/kaskeluar/`.
-   - Unggah `db.php`, `akun.php`, `sync.php`, dan `config.example.php` ke folder itu.
+   - Unggah `db.php`, `akun.php`, `sync.php`, `config.example.php`, dan `version.json` ke folder itu.
    - Jika `public_html/api` sudah ada untuk aplikasi lain, cukup tambahkan subfolder `kaskeluar` di dalamnya. Jangan hapus atau timpa isi folder lain.
    - URL akhir API: `https://apps.co-id.id/api/kaskeluar/sync.php`.
 
@@ -126,6 +136,8 @@ Sisa kasbon dihitung per pekerja dari catatan aktif kategori Gaji & Kasbon, diur
    ```
 
    - Balasan yang benar: `{"ok":true,"pengeluaran":[...],"pekerja":[...],"server_time":"..."}`.
+
+   - Cek pembaruan aplikasi: buka `https://apps.co-id.id/api/kaskeluar/version.json`. Isinya harus JSON dengan `version` (mis. `"1.0.2"`), `url` (tautan langsung berkas APK rilis), dan `notes` (catatan yang tampil di dialog pembaruan).
 
 **Jika ada masalah:**
 
@@ -188,7 +200,16 @@ npm run android:build
 # Di Windows: cd android && gradlew.bat assembleDebug
 ```
 
-APK siap pasang sudah tersedia di `dist/KasKeluar-1.0.apk` (ditandatangani dengan kunci debug, jadi bisa langsung dipasang di HP dengan mengizinkan "Instal aplikasi tidak dikenal"). Untuk rilis ke Play Store, buat APK/AAB bertanda tangan rilis lewat Android Studio.
+APK siap pasang untuk setiap rilis tersedia di halaman **Releases** GitHub. APK release harus ditandatangani dengan keystore yang sama untuk semua versi agar pembaruan dalam aplikasi bisa dipasang di atas versi lama (lihat bagian Pembaruan aplikasi di HP).
+
+**Build otomatis lewat GitHub Actions:** workflow `.github/workflows/android.yml` membangun APK bertanda tangan setiap kali tag `vX.Y.Z` di-push (mis. `git tag v1.0.2 && git push origin v1.0.2`) dan mengunggahnya ke Release GitHub. Atur empat secret repo berikut di GitHub → Settings → Secrets and variables → Actions:
+
+- `KEYSTORE_BASE64`: isi berkas keystore PKCS12 yang di-encode base64
+- `KEYSTORE_PASSWORD`: kata sandi keystore
+- `KEY_ALIAS`: alias kunci di keystore (mis. `kaskeluar`)
+- `KEY_PASSWORD`: kata sandi kunci
+
+Simpan berkas keystore dan kata sandinya di tempat aman di luar repo. Tanpa keystore yang sama, pengguna harus memasang ulang APK satu kali. Untuk memicu build tanpa rilis, jalankan workflow lewat tombol **Run workflow** di tab Actions.
 
 Catatan Android:
 
@@ -200,7 +221,19 @@ Catatan Android:
 - Di APK, tombol Unduh Backup dan Download Excel menulis berkas ke folder Cache aplikasi lalu membuka menu **Bagikan/Simpan** Android (pilih Files, Drive, WhatsApp, dan lain-lain). Tombol WA (bila fitur Laporan WA diaktifkan di Pengaturan) membuka tautan `wa.me` ke nomor tujuan di browser/WhatsApp.
 - Tombol **Pulihkan dari Berkas Backup** membuka pemilih berkas HP. Pilih berkas `backup-kaskeluar-YYYY-MM-DD.json`. Di APK, salin dulu berkas backup ke HP (misalnya dari Google Drive atau WhatsApp) sebelum memilihnya.
 
-## 4. Cara kerja sinkron dan data
+## 4. Pembaruan aplikasi di HP
+
+Saat dibuka, aplikasi memeriksa `https://apps.co-id.id/api/kaskeluar/version.json` di latar belakang. Jika `version` lebih tinggi dari versi terpasang (`APP_VERSION` di `src/db.js`), muncul banner dan dialog **Pembaruan Versi** dengan isi `notes`.
+
+- **APK Android:** tombol **Perbarui Sekarang** meminta konfirmasi, lalu plugin `UpdaterPlugin` mengunduh berkas dari `url` ke folder cache aplikasi dan membuka pemasang Android lewat `FileProvider`. Cukup konfirmasi pasang di layar sistem; data aplikasi tidak hilang. Pada pemakaian pertama Android mungkin meminta izin **Pasang aplikasi tidak dikenal** untuk KasKeluar; aktifkan izin itu lalu tekan **Perbarui Sekarang** lagi.
+- **Browser:** tombol **Perbarui Sekarang** membuka tautan unduhan APK di tab baru.
+- **Penting untuk rilis:** semua APK rilis harus ditandatangani dengan keystore yang sama agar pembaruan bisa dipasang di atas versi lama. Simpan keystore baik-baik (jangan diunggah ke repo). Untuk merilis versi baru:
+  1. Naikkan `version`/`versionCode` di `android/app/build.gradle`, `package.json`, `APP_VERSION` di `src/db.js`, dan `api/kaskeluar/version.json`.
+  2. Jalankan `npm run cap:sync` lalu build APK; unggah APK sebagai aset GitHub Release (mis. tag `v1.0.2`).
+  3. Pastikan `url` di `version.json` menunjuk berkas APK rilis itu, lalu unggah `version.json` ke server.
+  4. Pengguna dengan aplikasi terpasang akan melihat peringatan pembaruan saat membuka aplikasi.
+
+## 5. Cara kerja sinkron dan data
 
 - Semua data ditulis lebih dulu ke HP: **IndexedDB** (cadangan: `localStorage`).
 - Setiap perubahan diberi `waktu_diubah` (UTC, ISO 8601) dan tanda lokal `synced: false`.
@@ -255,7 +288,7 @@ Content-Type: application/json
 - Untuk `(device_key, id)` yang sama, data dengan `waktu_diubah` lebih baru atau sama akan menggantikan data lama (last-write-wins).
 - CORS mengizinkan header `Content-Type` dan `X-Device-Key`, serta metode `GET, POST, OPTIONS`. Atur daftar origin di `config.php` bila perlu.
 
-## 5. Siapkan untuk GitHub
+## 6. Siapkan untuk GitHub
 
 ```bash
 git add .

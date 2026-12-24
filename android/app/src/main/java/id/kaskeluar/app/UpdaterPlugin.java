@@ -55,6 +55,9 @@ public class UpdaterPlugin extends Plugin {
         while ((code == HttpURLConnection.HTTP_MOVED_TEMP || code == HttpURLConnection.HTTP_MOVED_PERM
             || code == HttpURLConnection.HTTP_SEE_OTHER) && redirects < 5) {
           String location = connection.getHeaderField("Location");
+          if (location == null || location.trim().isEmpty()) {
+            throw new Exception("Server tidak memberikan alamat tujuan pengalihan.");
+          }
           connection.disconnect();
           connection = (HttpURLConnection) new URL(location).openConnection();
           connection.setInstanceFollowRedirects(true);

@@ -8,6 +8,7 @@ import {
   getApiBase,
   setApiBase,
   DEFAULT_API_BASE,
+  APP_VERSION,
   isWaEnabled,
   setWaEnabled,
   getWaNumber,
@@ -59,6 +60,54 @@ function qs(id) {
 
 function qsa(selector, root = document) {
   return Array.from(root.querySelectorAll(selector));
+}
+
+/* ============================== FORMAT NOMINAL ============================== */
+
+const MAX_NOMINAL_DIGITS = 13; // 1.000.000.000.000
+
+function onlyDigits(value) {
+  return String(value ?? '').replace(/\D+/g, '');
+}
+
+/** Ubah 1000 menjadi "1.000" (pemisah ribuan titik). */
+function formatRibuan(value) {
+  const digits = onlyDigits(value).replace(/^0+(?=\d)/, '');
+  if (!digits) return '';
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+/** Terapkan mask ribuan ke input teks sambil menjaga posisi kursor. */
+function applyNominalMask(input) {
+  if (!input) return;
+  const raw = input.value;
+  const caret = typeof input.selectionStart === 'number' ? input.selectionStart : raw.length;
+  const digitsBeforeCaret = onlyDigits(raw.slice(0, caret)).length;
+
+  let digits = onlyDigits(raw).replace(/^0+(?=\d)/, '');
+  if (digits.length > MAX_NOMINAL_DIGITS) {
+    digits = digits.slice(0, MAX_NOMINAL_DIGITS);
+  }
+
+  const formatted = digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  if (input.value !== formatted) {
+    input.value = formatted;
+  }
+
+  if (document.activeElement === input && typeof input.setSelectionRange === 'function') {
+    const wanted = Math.min(digitsBeforeCaret, digits.length);
+    let position = 0;
+    let seen = 0;
+    while (position < formatted.length && seen < wanted) {
+      if (formatted[position] !== '.') seen += 1;
+      position += 1;
+    }
+    try {
+      input.setSelectionRange(position, position);
+    } catch (error) {
+      // Input type tertentu tidak mendukung setSelectionRange; abaikan.
+    }
+  }
 }
 
 function activeExpenses() {
@@ -545,7 +594,7 @@ function editExpense(id) {
   qs('expense-tanggal').value = row.tanggal || todayStr();
   qs('expense-proyek').value = row.proyek || '';
   qs('expense-keterangan').value = row.keterangan || '';
-  qs('expense-nominal').value = row.nominal ?? '';
+  qs('expense-nominal').value = formatRibuan(row.nominal ?? '');
   qs('jenisGajiGaji').checked = state.jenisGaji === 'gaji';
   qs('jenisGajiKasbon').checked = state.jenisGaji === 'kasbon';
   qs('metodeTunai').checked = state.metode === 'tunai';
@@ -567,7 +616,7 @@ async function handleSaveExpense(event) {
   const tanggal = qs('expense-tanggal').value;
   const proyek = qs('expense-proyek').value.trim();
   const keterangan = qs('expense-keterangan').value.trim();
-  const nominalRaw = qs('expense-nominal').value.trim();
+  const nominalRaw = onlyDigits(qs('expense-nominal').value);
   const kategori = state.kategori;
   const metode = state.metode;
 
@@ -597,12 +646,6 @@ async function handleSaveExpense(event) {
 
   if (!nominalRaw) {
     setFormError('Nominal wajib diisi.');
-    qs('expense-nominal').focus();
-    return;
-  }
-
-  if (!/^\d+$/.test(nominalRaw)) {
-    setFormError('Nominal harus bilangan bulat tanpa titik atau koma.');
     qs('expense-nominal').focus();
     return;
   }
@@ -786,7 +829,7 @@ function openWorkerModal(worker = null) {
   qs('worker-nama').value = worker ? worker.nama || '' : '';
   qs('worker-jabatan').value = worker ? worker.jabatan || '' : '';
   qs('worker-upah').value = worker && worker.upah_harian !== null && worker.upah_harian !== undefined
-    ? String(worker.upah_harian)
+    ? formatRibuan(worker.upah_harian)
     : '';
 
   window.bootstrap.Modal.getOrCreateInstance(qs('worker-modal')).show();
@@ -809,7 +852,7 @@ async function handleSaveWorker(event) {
 
   const nama = qs('worker-nama').value.trim();
   const jabatan = qs('worker-jabatan').value.trim();
-  const upahRaw = qs('worker-upah').value.trim();
+  const upahRaw = onlyDigits(qs('worker-upah').value);
 
   if (!nama) {
     setWorkerError('Nama pekerja wajib diisi.');
@@ -826,12 +869,6 @@ async function handleSaveWorker(event) {
   if (jabatan.length > 150) {
     setWorkerError('Jabatan terlalu panjang. Maksimal 150 karakter.');
     qs('worker-jabatan').focus();
-    return;
-  }
-
-  if (upahRaw && !/^\d+$/.test(upahRaw)) {
-    setWorkerError('Upah harian harus bilangan bulat tanpa titik atau koma.');
-    qs('worker-upah').focus();
     return;
   }
 
@@ -1548,8 +1585,15 @@ function setupEventListeners() {
   });
   const updateNow = qs('btn-update-now');
   if (updateNow) updateNow.addEventListener('click', () => {
-    const info = state.pendingUpdate;
-    if (info && info.url) void installAppUpdate(info.url);
+    if (state.pendingUpdate) showUpdateModal(state.pendingUpdate);
+  });
+  const updateModalNow = qs('btn-update-modal-now');
+  if (updateModalNow) updateModalNow.addEventListener('click', () => {
+    void installAppUpdate();
+  });
+  [qs('expense-nominal'), qs('worker-upah')].forEach((input) => {
+    if (!input) return;
+    input.addEventListener('input', () => applyNominalMask(input));
   });
   qs('nomor-gate-form').addEventListener('submit', handleNomorGateSubmit);
   qs('btn-nomor-gate-skip').addEventListener('click', handleNomorGateSkip);
@@ -1632,37 +1676,119 @@ function setupEventListeners() {
   window.addEventListener('offline', renderSyncBadge);
 }
 
-function showUpdateBanner(info) {
-  const banner = qs('update-banner');
-  if (!banner || !info) return;
-  state.pendingUpdate = info;
-  const text = qs('update-banner-text');
-  const link = qs('update-banner-link');
-  const btn = qs('btn-update-now');
-  if (text) text.textContent = info.notes ? info.notes : 'Data Anda tetap aman di server. Pasang versi terbaru bila siap.';
-  if (link && info.url) {
-    link.href = info.url;
-    link.classList.remove('d-none');
-  }
-  if (btn && info.url) {
-    btn.classList.remove('d-none');
-  }
-  banner.classList.remove('d-none');
+function hasNativeUpdater() {
+  const updater = window.Capacitor && window.Capacitor.Plugins ? window.Capacitor.Plugins.Updater : null;
+  return Boolean(updater && typeof updater.installUpdate === 'function');
 }
 
-async function installAppUpdate(url) {
-  if (!url) return;
-  const updater = window.Capacitor && window.Capacitor.Plugins ? window.Capacitor.Plugins.Updater : null;
-  if (!updater || typeof updater.installUpdate !== 'function') {
-    window.open(url, '_blank', 'noopener');
+function setUpdateError(message) {
+  const box = qs('update-modal-error');
+  if (!box) return;
+  if (!message) {
+    box.textContent = '';
+    box.classList.add('d-none');
     return;
   }
+  box.textContent = message;
+  box.classList.remove('d-none');
+}
+
+function setUpdateBusy(busy) {
+  const modalButton = qs('btn-update-modal-now');
+  const bannerButton = qs('btn-update-now');
+  if (modalButton) {
+    modalButton.disabled = busy;
+    modalButton.innerHTML = busy
+      ? '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Mengunduh...'
+      : '<i class="bi bi-cloud-arrow-down me-1"></i>Perbarui Sekarang';
+  }
+  if (bannerButton) bannerButton.disabled = busy;
+}
+
+function showUpdateModal(info) {
+  const modalEl = qs('update-modal');
+  if (!modalEl || !info || !window.bootstrap) return;
+
+  const title = qs('update-modal-title');
+  const version = qs('update-modal-version');
+  const notes = qs('update-modal-notes');
+  const hint = qs('update-modal-hint');
+
+  if (title) title.textContent = `Pembaruan Versi ${info.version}`;
+  if (version) version.textContent = `Versi terpasang ${APP_VERSION} → versi baru ${info.version}.`;
+  if (notes) {
+    if (info.notes) {
+      notes.textContent = info.notes;
+      notes.classList.remove('d-none');
+    } else {
+      notes.textContent = '';
+      notes.classList.add('d-none');
+    }
+  }
+  if (hint) {
+    hint.textContent = hasNativeUpdater()
+      ? 'Tekan Perbarui Sekarang. Aplikasi mengunduh pembaruan lalu membuka pemasangan; cukup konfirmasi pasang. Data Anda tetap aman.'
+      : 'Tekan Perbarui Sekarang untuk membuka unduhan aplikasi versi terbaru.';
+  }
+
+  setUpdateError('');
+  setUpdateBusy(false);
+  window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+}
+
+function showUpdateBanner(info) {
+  const banner = qs('update-banner');
+  if (banner && info) {
+    state.pendingUpdate = info;
+    const text = qs('update-banner-text');
+    const link = qs('update-banner-link');
+    const btn = qs('btn-update-now');
+    if (text) text.textContent = info.notes ? info.notes : 'Data Anda tetap aman di server. Pasang versi terbaru bila siap.';
+    if (link && info.url && !hasNativeUpdater()) {
+      link.href = info.url;
+      link.classList.remove('d-none');
+    } else if (link) {
+      link.classList.add('d-none');
+    }
+    if (btn && info.url) {
+      btn.classList.remove('d-none');
+    }
+    banner.classList.remove('d-none');
+  }
+  showUpdateModal(info);
+}
+
+async function installAppUpdate() {
+  const info = state.pendingUpdate;
+  if (!info || !info.url) {
+    setUpdateError('Tautan pembaruan belum tersedia. Coba lagi nanti.');
+    return;
+  }
+
+  setUpdateError('');
+  const updater = window.Capacitor && window.Capacitor.Plugins ? window.Capacitor.Plugins.Updater : null;
+
+  if (!updater || typeof updater.installUpdate !== 'function') {
+    window.open(info.url, '_blank', 'noopener');
+    return;
+  }
+
+  setUpdateBusy(true);
   try {
-    await updater.installUpdate({ url });
+    await updater.installUpdate({ url: info.url });
+    const modalEl = qs('update-modal');
+    if (modalEl && window.bootstrap) {
+      window.bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+    }
+    showToast('Unduhan selesai. Ikuti petunjuk pemasangan di layar.', 'success');
   } catch (error) {
-    const msg = error && error.message ? error.message : 'Gagal memasang pembaruan.';
-    window.alert(msg);
-    window.open(url, '_blank', 'noopener');
+    const raw = error && error.message ? String(error.message) : 'Gagal memasang pembaruan.';
+    const message = /tidak dikenal|unknown/i.test(raw)
+      ? 'Izinkan KasKeluar memasang aplikasi dari sumber tidak dikenal di Pengaturan, lalu tekan Perbarui Sekarang lagi.'
+      : raw;
+    setUpdateError(message);
+  } finally {
+    setUpdateBusy(false);
   }
 }
 
