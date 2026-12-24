@@ -1,0 +1,27 @@
+# Dependensi
+node_modules/
+
+# Rahasia server: jangan pernah masuk GitHub
+api/kaskeluar/config.php
+.env
+.env.*
+
+# Hasil build Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/capacitor-cordova-android-plugins/build/
+android/.idea/
+android/*.iml
+android/app/*.iml
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# Berkas sistem dan editor
+.DS_Store
+Thumbs.db
+.vscode/
+*.log

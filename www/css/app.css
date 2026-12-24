@@ -1,0 +1,449 @@
+:root {
+  --teal: #0f766e;
+  --teal-dark: #115e59;
+  --teal-soft: #ccfbf1;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background-color: #e5e7eb;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  margin: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+.min-w-0 {
+  min-width: 0;
+}
+
+/* Container ukuran layar HP */
+.mobile-container {
+  max-width: 480px;
+  min-height: 100vh;
+  background-color: #f8f9fa;
+  margin: 0 auto;
+  position: relative;
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  box-shadow: 0 0 25px rgba(0, 0, 0, 0.1);
+  overflow-x: hidden;
+}
+
+/* Tema warna utama (Teal) */
+.bg-teal {
+  background-color: var(--teal) !important;
+}
+
+.text-teal {
+  color: var(--teal) !important;
+}
+
+.btn-teal {
+  background-color: var(--teal);
+  color: #fff;
+  border: none;
+}
+
+.btn-teal:hover,
+.btn-teal:focus,
+.btn-teal:active,
+.btn-teal:disabled {
+  background-color: var(--teal-dark) !important;
+  color: #fff !important;
+}
+
+.btn-outline-teal {
+  color: var(--teal);
+  border-color: var(--teal);
+  background-color: transparent;
+}
+
+.btn-outline-teal:hover,
+.btn-outline-teal:focus {
+  background-color: var(--teal);
+  border-color: var(--teal);
+  color: #fff;
+}
+
+/* Header melengkung */
+.app-header {
+  background-color: var(--teal);
+  color: #fff;
+  padding: calc(18px + env(safe-area-inset-top)) 20px 62px;
+  border-bottom-left-radius: 28px;
+  border-bottom-right-radius: 28px;
+}
+
+.header-date {
+  font-size: 12px;
+}
+
+.header-title {
+  font-size: 1.05rem;
+  line-height: 1.3;
+}
+
+.btn-header-wa {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.icon-btn {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sync-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+}
+
+.sync-badge:hover,
+.sync-badge:focus-visible {
+  background-color: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
+.sync-badge.sync-error {
+  background-color: rgba(220, 53, 69, 0.42);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.sync-badge.sync-offline {
+  background-color: rgba(0, 0, 0, 0.16);
+}
+
+.sync-badge.sync-ok {
+  background-color: rgba(255, 255, 255, 0.16);
+}
+
+.sync-badge i.spin {
+  animation: sync-spin 1s linear infinite;
+}
+
+@keyframes sync-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sync-badge i.spin {
+    animation: none;
+  }
+}
+
+.content-overlap {
+  margin-top: -42px;
+  padding: 0 16px;
+  position: relative;
+}
+
+/* Kartu dan teks umum */
+.card-clean {
+  border: 1px solid #eef0f2;
+  border-radius: 16px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+}
+
+.label-tiny {
+  font-size: 11px;
+}
+
+.note-tiny {
+  font-size: 11px;
+}
+
+.section-title {
+  font-size: 14px;
+}
+
+.amount-big {
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+}
+
+.amount-small {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Navigasi bawah */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
+  background: #fff;
+  border-top: 1px solid #dee2e6;
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+  z-index: 1030;
+}
+
+.nav-item-btn {
+  background: none;
+  border: none;
+  color: #6c757d;
+  font-size: 11px;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 4px;
+  line-height: 1.25;
+}
+
+.nav-item-btn.active {
+  color: var(--teal);
+  font-weight: 700;
+}
+
+.nav-item-btn i {
+  font-size: 20px;
+  margin-bottom: 2px;
+}
+
+.nav-item-btn:active {
+  opacity: 0.7;
+}
+
+/* Tombol + bulat di tengah */
+.btn-fab-center {
+  width: 56px;
+  height: 56px;
+  flex: 0 0 56px;
+  border-radius: 50%;
+  background-color: var(--teal);
+  color: #fff;
+  border: 4px solid #f8f9fa;
+  margin-top: -32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  box-shadow: 0 4px 12px rgba(15, 118, 110, 0.35);
+}
+
+.btn-fab-center:hover,
+.btn-fab-center:focus-visible {
+  background-color: var(--teal-dark);
+  color: #fff;
+}
+
+/* Tab kategori */
+.cat-tab {
+  color: #6c757d;
+  font-size: 12px;
+  line-height: 1.25;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.cat-tab:hover {
+  background-color: #e9ecef;
+}
+
+.cat-tab.active {
+  background-color: var(--teal) !important;
+  color: #fff !important;
+  font-weight: 700;
+}
+
+/* Kartu transaksi yang bisa diketuk */
+.tx-card {
+  appearance: none;
+  padding: 0.75rem;
+  color: inherit;
+  cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.15s ease;
+}
+
+.tx-card:hover,
+.tx-card:focus-visible {
+  box-shadow: 0 3px 10px rgba(15, 118, 110, 0.12);
+  border-color: #d7ecea;
+}
+
+.tx-card:active {
+  transform: scale(0.995);
+}
+
+.tx-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+}
+
+.tx-title {
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tx-sub {
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tx-amount {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tx-time {
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+/* Keadaan kosong */
+.empty-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background-color: var(--teal-soft);
+  color: var(--teal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+}
+
+/* Form */
+.form-control:focus,
+.form-select:focus {
+  border-color: #86cfc9;
+  box-shadow: 0 0 0 0.2rem rgba(15, 118, 110, 0.15);
+}
+
+.form-check-input:checked {
+  background-color: var(--teal);
+  border-color: var(--teal);
+}
+
+.form-check-input:focus {
+  border-color: #86cfc9;
+  box-shadow: 0 0 0 0.2rem rgba(15, 118, 110, 0.15);
+}
+
+.progress {
+  background-color: #eef0f2;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-bar.bg-teal {
+  background-color: var(--teal) !important;
+}
+
+/* Modal dan toast */
+.modal-content {
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
+}
+
+.app-toast-wrap {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(98px + env(safe-area-inset-bottom));
+  width: calc(100% - 32px);
+  max-width: 448px;
+  z-index: 1095;
+  pointer-events: none;
+}
+
+.app-toast-wrap .toast {
+  pointer-events: auto;
+  width: 100%;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.2);
+}
+
+/* Layar awal nomor HP/WA */
+.nomor-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 1080;
+  background: rgba(15, 23, 42, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.nomor-gate-card {
+  width: 100%;
+  max-width: 400px;
+  background: #fff;
+  border-radius: 1.25rem;
+  padding: 24px 20px 18px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.25);
+}
+
+.nomor-gate-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--teal-soft);
+  color: var(--teal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+}
+
+/* Layar sangat kecil */
+@media (max-width: 359.98px) {
+  .app-header {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .content-overlap {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .btn-header-wa {
+    padding-left: 0.6rem !important;
+    padding-right: 0.6rem !important;
+  }
+
+  .amount-big {
+    font-size: 25px;
+  }
+}

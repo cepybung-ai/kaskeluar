@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="KasKeluar - catatan pengeluaran usaha yang bekerja offline dan sinkron ke database saat online.">
+  <title>KasKeluar - Catatan Kas Usaha</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+
+  <!-- Semua aset lokal. Tanpa CDN, tetap jalan saat offline. -->
+  <link href="vendor/bootstrap/bootstrap.min.css" rel="stylesheet">
+  <link href="vendor/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/app.css" rel="stylesheet">
+</head>
+<body>
+
+<div class="mobile-container">
+
+  <!-- BANNER PEMBARUAN APLIKASI -->
+  <div id="update-banner" class="alert alert-warning d-none mx-2 mt-2 mb-0 small" role="alert">
+    <div class="d-flex justify-content-between align-items-start gap-2">
+      <div class="min-w-0">
+        <strong>Versi baru tersedia.</strong>
+        <span id="update-banner-text">Data Anda tetap aman di server. Pasang versi terbaru bila siap.</span>
+        <a id="update-banner-link" href="#" class="alert-link d-none" target="_blank" rel="noopener">Unduh</a>
+      </div>
+      <button type="button" id="btn-dismiss-update" class="btn-close btn-sm" aria-label="Tutup"></button>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="d-flex justify-content-between align-items-start gap-2">
+      <div class="min-w-0">
+        <small id="header-date" class="text-white-50 d-block header-date">Jumat, 24 Des 2026</small>
+        <h1 class="fw-bold mb-0 header-title">Catatan Kas Usaha</h1>
+      </div>
+      <div class="d-flex align-items-center gap-2 flex-shrink-0">
+        <button type="button" id="btn-header-wa" class="btn btn-sm btn-outline-light rounded-pill px-3 fw-semibold btn-header-wa d-none" aria-label="Kirim laporan hari ini lewat WhatsApp">
+          <i class="bi bi-whatsapp me-1"></i>Laporan WA
+        </button>
+        <button type="button" id="btn-settings" class="btn btn-sm btn-outline-light rounded-circle icon-btn" aria-label="Pengaturan dan sinkronisasi" title="Pengaturan">
+          <i class="bi bi-gear-fill"></i>
+        </button>
+      </div>
+    </div>
+    <button type="button" id="sync-badge" class="sync-badge mt-2 sync-idle">
+      <i id="sync-badge-icon" class="bi bi-phone-fill"></i>
+      <span id="sync-badge-text">Tersimpan di HP</span>
+    </button>
+  </header>
+
+  <!-- HALAMAN 1: BERANDA -->
+  <main id="page-beranda" class="content-overlap app-page">
+    <div class="card card-clean p-3 mb-3">
+      <div class="d-flex justify-content-between align-items-center mb-1">
+        <span class="text-uppercase text-muted fw-bold label-tiny">Pengeluaran Hari Ini</span>
+        <span id="home-count" class="badge bg-danger-subtle text-danger rounded-pill">0 Transaksi</span>
+      </div>
+      <h2 id="home-total" class="fw-bolder text-dark mb-3 amount-big">Rp 0</h2>
+
+      <div class="row g-2 pt-2 border-top">
+        <div class="col-6">
+          <div class="bg-light p-2 rounded-3 h-100">
+            <small class="text-muted d-block label-tiny">
+              <i class="bi bi-cash-stack text-success me-1"></i>Tunai (Cash)
+            </small>
+            <span id="home-tunai" class="fw-bold text-dark amount-small">Rp 0</span>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="bg-light p-2 rounded-3 h-100">
+            <small class="text-muted d-block label-tiny">
+              <i class="bi bi-bank text-primary me-1"></i>Transfer
+            </small>
+            <span id="home-transfer" class="fw-bold text-dark amount-small">Rp 0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-clean p-3 mb-3">
+      <h6 class="fw-bold text-dark mb-3 section-title">Uang Lari Ke Mana? (Hari Ini)</h6>
+      <div id="home-kategori-list"></div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-2 px-1">
+      <h6 class="fw-bold text-dark mb-0 section-title">Catatan Terakhir</h6>
+      <button type="button" id="btn-see-all" class="btn btn-link btn-sm text-teal text-decoration-none fw-bold p-0">Lihat Semua</button>
+    </div>
+
+    <div id="home-recent"></div>
+  </main>
+
+  <!-- HALAMAN 2: CATAT -->
+  <main id="page-catat" class="content-overlap app-page d-none">
+    <div class="card card-clean p-3 p-sm-4">
+      <div class="d-flex justify-content-between align-items-center mb-3 gap-2">
+        <h6 id="expense-form-title" class="fw-bold text-dark mb-0">Catat Uang Keluar</h6>
+        <button type="button" id="btn-cancel-edit" class="btn btn-sm btn-link text-secondary text-decoration-none d-none p-0">Batal ubah</button>
+      </div>
+
+      <div id="form-error" class="alert alert-danger py-2 small d-none" role="alert"></div>
+
+      <div class="d-flex bg-light p-1 rounded-3 mb-3 gap-1" role="tablist" aria-label="Kategori pengeluaran">
+        <button type="button" class="cat-tab flex-fill border-0 bg-transparent rounded-2 py-2 active" data-kategori="belanja" role="tab" aria-selected="true">🛒 Belanja</button>
+        <button type="button" class="cat-tab flex-fill border-0 bg-transparent rounded-2 py-2" data-kategori="gaji" role="tab" aria-selected="false">👷 Gaji/Kasbon</button>
+        <button type="button" class="cat-tab flex-fill border-0 bg-transparent rounded-2 py-2" data-kategori="ops" role="tab" aria-selected="false">⚡ Operasional</button>
+      </div>
+
+      <form id="expense-form" novalidate>
+        <div class="mb-3">
+          <label for="expense-tanggal" class="form-label small fw-semibold text-secondary mb-1">Tanggal</label>
+          <input type="date" id="expense-tanggal" class="form-control bg-light" required>
+        </div>
+
+        <div class="mb-3">
+          <label id="label-proyek" for="expense-proyek" class="form-label small fw-semibold text-secondary mb-1">Judul Proyek / Pekerjaan</label>
+          <input type="text" id="expense-proyek" class="form-control bg-light" maxlength="150" list="proyek-list" placeholder="Contoh: Pengecoran masjid" autocomplete="off">
+          <datalist id="proyek-list"></datalist>
+          <div class="form-text">Boleh dikosongkan. Pilih proyek yang sudah ada atau ketik proyek baru.</div>
+        </div>
+
+        <div id="form-pekerja" class="d-none mb-3 p-3 bg-light rounded-3 border">
+          <div class="mb-2">
+            <label for="pekerja-select" class="form-label small fw-semibold text-secondary mb-1">Pilih Nama Pekerja</label>
+            <select id="pekerja-select" class="form-select"></select>
+          </div>
+          <div class="d-flex gap-3 mt-2">
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="jenisGaji" id="jenisGajiGaji" value="gaji" checked>
+              <label class="form-check-label small fw-medium" for="jenisGajiGaji">Bayar Gaji</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="jenisGaji" id="jenisGajiKasbon" value="kasbon">
+              <label class="form-check-label small fw-medium" for="jenisGajiKasbon">Ambil Kasbon</label>
+            </div>
+          </div>
+          <div id="kasbon-hint" class="small text-muted mt-2"></div>
+        </div>
+
+        <div class="mb-3">
+          <label id="label-ket" for="expense-keterangan" class="form-label small fw-semibold text-secondary mb-1">Nama Barang / Toko</label>
+          <input type="text" id="expense-keterangan" class="form-control bg-light" maxlength="500" placeholder="Contoh: Beli cat tembok 2 galon" autocomplete="off">
+        </div>
+
+        <div class="mb-3">
+          <label for="expense-nominal" class="form-label small fw-semibold text-secondary mb-1">Nominal (Rp)</label>
+          <input type="number" id="expense-nominal" class="form-control form-control-lg fw-bold bg-light" placeholder="0" min="1" step="1" inputmode="numeric" required>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label small fw-semibold text-secondary mb-1">Metode Pembayaran</label>
+          <div class="row g-2">
+            <div class="col-6">
+              <input type="radio" class="btn-check" name="metode" id="metodeTunai" value="tunai" checked>
+              <label class="btn btn-outline-success w-100 fw-semibold btn-sm py-2" for="metodeTunai">💵 Tunai</label>
+            </div>
+            <div class="col-6">
+              <input type="radio" class="btn-check" name="metode" id="metodeTransfer" value="transfer">
+              <label class="btn btn-outline-primary w-100 fw-semibold btn-sm py-2" for="metodeTransfer">🏦 Transfer</label>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" id="btn-save-expense" class="btn btn-teal w-100 py-3 fw-bold rounded-3 shadow-sm">Simpan Pengeluaran</button>
+        <button type="button" id="btn-delete-expense" class="btn btn-outline-danger w-100 py-2 fw-semibold rounded-3 mt-2 d-none">
+          <i class="bi bi-trash3 me-1"></i>Hapus Catatan
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <!-- HALAMAN 3: PEKERJA & KASBON -->
+  <main id="page-pekerja" class="content-overlap app-page d-none">
+    <div class="card card-clean p-3 mb-3">
+      <div class="d-flex justify-content-between align-items-center gap-2">
+        <div>
+          <h6 class="fw-bold mb-1">Daftar Pekerja</h6>
+          <small class="text-muted">Total Sisa Kasbon: <span id="total-kasbon" class="text-danger fw-bold">Rp 0</span></small>
+        </div>
+        <button type="button" id="btn-add-worker" class="btn btn-teal btn-sm fw-bold rounded-3 text-nowrap">
+          <i class="bi bi-plus-lg me-1"></i>Pekerja
+        </button>
+      </div>
+    </div>
+
+    <div id="pekerja-list"></div>
+  </main>
+
+  <!-- HALAMAN 4: LAPORAN -->
+  <main id="page-laporan" class="content-overlap app-page d-none">
+    <div class="card card-clean p-3 mb-3">
+      <h6 class="fw-bold mb-3">Rekap &amp; Ekspor Laporan</h6>
+      <div class="row g-2 mb-3">
+        <div class="col-6">
+          <label for="lap-from" class="small text-muted mb-1">Dari Tanggal</label>
+          <input type="date" id="lap-from" class="form-control form-control-sm bg-light">
+        </div>
+        <div class="col-6">
+          <label for="lap-to" class="small text-muted mb-1">Sampai Tanggal</label>
+          <input type="date" id="lap-to" class="form-control form-control-sm bg-light">
+        </div>
+      </div>
+      <div class="mb-3">
+        <label for="lap-proyek" class="small text-muted mb-1">Proyek</label>
+        <select id="lap-proyek" class="form-select form-select-sm bg-light"></select>
+      </div>
+      <div class="row g-2">
+        <div class="col-6" id="wrap-report-csv">
+          <button type="button" id="btn-report-csv" class="btn btn-success btn-sm w-100 py-2 fw-bold">
+            <i class="bi bi-file-earmark-excel me-1"></i>Download Excel
+          </button>
+        </div>
+        <div class="col-6 d-none" id="wrap-report-wa">
+          <button type="button" id="btn-report-wa" class="btn btn-teal btn-sm w-100 py-2 fw-bold">
+            <i class="bi bi-whatsapp me-1"></i>Kirim WA
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="laporan-invalid" class="alert alert-warning py-2 small d-none" role="alert">
+      Tanggal awal tidak boleh setelah tanggal akhir.
+    </div>
+
+    <div id="laporan-content">
+      <div class="card card-clean p-3 mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span class="text-uppercase text-muted fw-bold label-tiny">Total Pengeluaran</span>
+          <span id="lap-count" class="badge bg-danger-subtle text-danger rounded-pill">0 Transaksi</span>
+        </div>
+        <div id="lap-periode" class="small text-muted mb-1"></div>
+        <h2 id="lap-total" class="fw-bolder text-dark mb-3 amount-big">Rp 0</h2>
+
+        <div class="row g-2 pt-2 border-top">
+          <div class="col-6">
+            <div class="bg-light p-2 rounded-3 h-100">
+              <small class="text-muted d-block label-tiny">
+                <i class="bi bi-cash-stack text-success me-1"></i>Tunai (Cash)
+              </small>
+              <span id="lap-tunai" class="fw-bold text-dark amount-small">Rp 0</span>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="bg-light p-2 rounded-3 h-100">
+              <small class="text-muted d-block label-tiny">
+                <i class="bi bi-bank text-primary me-1"></i>Transfer
+              </small>
+              <span id="lap-transfer" class="fw-bold text-dark amount-small">Rp 0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card card-clean p-3 mb-3">
+        <h6 class="fw-bold text-dark mb-3 section-title">Uang Lari Ke Mana? (Periode Ini)</h6>
+        <div id="lap-kategori-list"></div>
+      </div>
+
+      <div class="card card-clean p-3 mb-3">
+        <h6 class="fw-bold text-dark mb-3 section-title">Total per Proyek (Periode Ini)</h6>
+        <div id="lap-proyek-list"></div>
+      </div>
+
+      <div class="d-flex justify-content-between align-items-center mb-2 px-1">
+        <h6 class="fw-bold text-dark mb-0 section-title">Rincian Transaksi</h6>
+        <small class="text-muted note-tiny">Ketuk untuk ubah</small>
+      </div>
+
+      <div id="lap-list"></div>
+    </div>
+  </main>
+
+  <!-- HALAMAN 5: BACKUP & PULIHKAN -->
+  <main id="page-backup" class="content-overlap app-page d-none">
+    <div class="card card-clean p-3 mb-3">
+      <h6 class="fw-bold text-dark mb-1">Backup Data</h6>
+      <p class="text-muted small mb-3">Simpan semua catatan pengeluaran dan pekerja di HP ini menjadi satu berkas JSON. Simpan berkas itu di tempat aman, misalnya Google Drive atau kirim ke diri sendiri.</p>
+      <button type="button" id="btn-backup-download" class="btn btn-teal w-100 py-2 fw-bold rounded-3">
+        <i class="bi bi-cloud-arrow-down-fill me-1"></i>Unduh Backup (JSON)
+      </button>
+    </div>
+
+    <div class="card card-clean p-3 mb-3">
+      <h6 class="fw-bold text-dark mb-1">Pulihkan Data</h6>
+      <p class="text-muted small mb-2">Pulihkan data dari berkas backup JSON, misalnya saat pindah ke HP baru. Catatan yang sudah ditandai terhapus tetap terhapus, dan sisa kasbon dihitung ulang dari catatan yang dipulihkan.</p>
+      <p class="text-muted small mb-3">Data di HP ini tidak dihapus. Catatan dengan ID sama diganti bila versi di backup lebih baru. Data yang dipulihkan dikirim ke server saat online.</p>
+      <input type="file" id="restore-file-input" class="d-none" accept=".json,application/json">
+      <button type="button" id="btn-restore-file" class="btn btn-outline-teal w-100 py-2 fw-bold rounded-3">
+        <i class="bi bi-arrow-counterclockwise me-1"></i>Pulihkan dari Berkas Backup
+      </button>
+    </div>
+
+    <div id="backup-alert" class="alert alert-info py-2 small d-none" role="status"></div>
+
+    <div class="card card-clean p-3">
+      <small id="backup-count" class="text-muted"></small>
+    </div>
+  </main>
+
+  <!-- NAVIGASI BAWAH -->
+  <nav class="bottom-nav d-flex justify-content-around align-items-center" aria-label="Navigasi utama">
+    <button type="button" data-nav="beranda" id="nav-beranda" class="nav-item-btn active">
+      <i class="bi bi-house-door-fill"></i>
+      <span>Beranda</span>
+    </button>
+
+    <button type="button" data-nav="pekerja" id="nav-pekerja" class="nav-item-btn">
+      <i class="bi bi-people-fill"></i>
+      <span>Pekerja</span>
+    </button>
+
+    <button type="button" id="nav-catat" class="btn-fab-center" aria-label="Catat pengeluaran baru" title="Catat pengeluaran">
+      <i class="bi bi-plus-lg"></i>
+    </button>
+
+    <button type="button" data-nav="laporan" id="nav-laporan" class="nav-item-btn">
+      <i class="bi bi-bar-chart-fill"></i>
+      <span>Laporan</span>
+    </button>
+
+    <button type="button" data-nav="backup" id="nav-backup" class="nav-item-btn" title="Backup dan pulihkan data">
+      <i class="bi bi-cloud-arrow-down-fill"></i>
+      <span>Backup</span>
+    </button>
+  </nav>
+
+</div>
+
+<!-- MODAL PEKERJA -->
+<div class="modal fade" id="worker-modal" tabindex="-1" aria-labelledby="worker-modal-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content border-0 rounded-4">
+      <form id="worker-form" novalidate>
+        <div class="modal-header border-0 pb-2">
+          <h6 class="modal-title fw-bold" id="worker-modal-title">Tambah Pekerja</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body pt-1">
+          <div id="worker-form-error" class="alert alert-danger py-2 small d-none" role="alert"></div>
+
+          <div class="mb-3">
+            <label for="worker-nama" class="form-label small fw-semibold text-secondary mb-1">Nama Pekerja</label>
+            <input type="text" id="worker-nama" class="form-control bg-light" maxlength="150" placeholder="Contoh: Kang Ujang" autocomplete="off" required>
+          </div>
+
+          <div class="mb-3">
+            <label for="worker-jabatan" class="form-label small fw-semibold text-secondary mb-1">Jabatan</label>
+            <input type="text" id="worker-jabatan" class="form-control bg-light" maxlength="150" placeholder="Contoh: Kepala Tukang" autocomplete="off">
+          </div>
+
+          <div class="mb-1">
+            <label for="worker-upah" class="form-label small fw-semibold text-secondary mb-1">Upah Harian (Rp)</label>
+            <input type="number" id="worker-upah" class="form-control bg-light" min="0" step="1" inputmode="numeric" placeholder="0">
+            <div class="form-text">Boleh dikosongkan. Isi 0 bila belum ditentukan.</div>
+          </div>
+        </div>
+        <div class="modal-footer border-0 pt-0">
+          <button type="button" class="btn btn-light fw-semibold" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-teal fw-bold">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PENGATURAN -->
+<div class="modal fade" id="settings-modal" tabindex="-1" aria-labelledby="settings-modal-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4">
+      <form id="settings-form" novalidate>
+        <div class="modal-header border-0 pb-2">
+          <h6 class="modal-title fw-bold" id="settings-modal-title">Pengaturan &amp; Sinkronisasi</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body pt-1">
+          <div id="settings-error" class="alert alert-danger py-2 small d-none" role="alert"></div>
+
+          <div class="mb-3">
+            <label for="akun-nomor-input" class="form-label small fw-semibold text-secondary mb-1">Nomor HP / WhatsApp pemilik data</label>
+            <input type="tel" id="akun-nomor-input" class="form-control bg-light" maxlength="20" placeholder="Contoh: 0812-3456-7890" inputmode="tel" autocomplete="off">
+            <div class="form-text">
+              Dipakai untuk mengambil data lama saat memasang di HP baru. Kosongkan bila tidak dipakai.
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <div class="form-text" id="settings-sync-status">Semua data sudah tersinkron.</div>
+          </div>
+
+          <div class="p-3 bg-light rounded-3 border mb-3">
+            <div class="form-check form-switch mb-2">
+              <input class="form-check-input" type="checkbox" role="switch" id="wa-enabled-input">
+              <label class="form-check-label small fw-semibold text-secondary" for="wa-enabled-input">Aktifkan Laporan WA (opsional)</label>
+            </div>
+            <label for="wa-number-input" class="form-label small fw-semibold text-secondary mb-1">Nomor WhatsApp tujuan</label>
+            <input type="tel" id="wa-number-input" class="form-control bg-white" maxlength="20" placeholder="Contoh: 0812-3456-7890" inputmode="tel" autocomplete="off">
+            <div class="form-text">
+              Laporan dikirim ke nomor ini. Bila fitur dimatikan, tombol Laporan WA disembunyikan.
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="device-key-text" class="form-label small fw-semibold text-secondary mb-1">Kunci perangkat</label>
+            <div class="input-group">
+              <input type="text" id="device-key-text" class="form-control form-control-sm bg-light font-monospace" readonly aria-label="Kunci perangkat">
+              <button type="button" id="btn-copy-key" class="btn btn-outline-secondary btn-sm"><i class="bi bi-clipboard me-1"></i>Salin</button>
+            </div>
+            <div class="form-text">
+              Dibuat otomatis di HP ini. Jangan bagikan kunci ini. Server memakai kunci ini untuk memisahkan data Anda dari pengguna lain.
+            </div>
+          </div>
+
+          <div class="p-2 bg-light rounded-3 small text-muted">
+            Data selalu disimpan di HP lebih dulu. Sinkron berjalan saat aplikasi dibuka, setelah menyimpan data, dan saat internet kembali tersambung.
+          </div>
+        </div>
+        <div class="modal-footer border-0 pt-0 d-flex justify-content-between gap-2 flex-wrap">
+          <button type="button" id="btn-sync-now" class="btn btn-outline-teal btn-sm fw-semibold">
+            <i class="bi bi-arrow-repeat me-1"></i>Sinkron sekarang
+          </button>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-light btn-sm fw-semibold" data-bs-dismiss="modal">Tutup</button>
+            <button type="submit" id="btn-save-settings" class="btn btn-teal btn-sm fw-bold px-3">Simpan</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- LAYAR AWAL: NOMOR HP/WA -->
+<div id="nomor-gate" class="nomor-gate d-none" role="dialog" aria-modal="true" aria-labelledby="nomor-gate-title">
+  <div class="nomor-gate-card">
+    <div class="nomor-gate-icon mx-auto mb-3"><i class="bi bi-person-vcard-fill"></i></div>
+    <h5 id="nomor-gate-title" class="fw-bold text-dark text-center mb-2">Masukkan Nomor HP/WA</h5>
+    <p class="text-muted small text-center mb-3">
+      Data usaha Anda disimpan dengan nomor ini. Di HP baru, masukkan nomor yang sama untuk mengambil data lama dari server.
+    </p>
+    <div id="nomor-gate-error" class="alert alert-danger py-2 small d-none" role="alert"></div>
+    <form id="nomor-gate-form" novalidate>
+      <label for="nomor-gate-input" class="form-label small fw-semibold text-secondary mb-1">Nomor HP / WhatsApp</label>
+      <input type="tel" id="nomor-gate-input" class="form-control bg-light mb-3" maxlength="20" placeholder="Contoh: 0812-3456-7890" inputmode="tel" autocomplete="tel" required>
+      <button type="submit" id="btn-nomor-gate-submit" class="btn btn-teal w-100 fw-bold py-2 mb-2">Lanjut</button>
+      <button type="button" id="btn-nomor-gate-skip" class="btn btn-link w-100 text-secondary text-decoration-none small fw-semibold">Nanti saja, pakai tanpa nomor</button>
+    </form>
+    <div class="form-text text-center mt-1">
+      Butuh internet sekali saat mengisi. Tanpa nomor, data tetap tersimpan di HP ini dan bisa diatur nanti di Pengaturan.
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="app-toast-wrap" aria-live="polite" aria-atomic="true">
+  <div id="app-toast" class="toast align-items-center border-0 text-bg-success" role="status">
+    <div class="d-flex">
+      <div id="app-toast-body" class="toast-body d-flex align-items-center"></div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Tutup"></button>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/bootstrap/bootstrap.bundle.min.js" defer></script>
+<script src="js/app.js?v=7" defer></script>
+</body>
+</html>
