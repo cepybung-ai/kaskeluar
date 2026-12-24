@@ -79,8 +79,17 @@ public class UpdaterPlugin extends Plugin {
           output.flush();
         }
 
-        if (!apkFile.exists() || apkFile.length() == 0) {
-          throw new Exception("Berkas pembaruan kosong.");
+        if (!apkFile.exists() || apkFile.length() < 1024) {
+          throw new Exception("Berkas pembaruan kosong atau tidak lengkap.");
+        }
+
+        // Pastikan berkas yang diunduh benar-benar APK (ZIP), bukan halaman error HTML.
+        try (java.io.FileInputStream check = new java.io.FileInputStream(apkFile)) {
+          byte[] magic = new byte[2];
+          if (check.read(magic) != 2 || magic[0] != 0x50 || magic[1] != 0x4B) {
+            apkFile.delete();
+            throw new Exception("Berkas pembaruan bukan APK yang valid.");
+          }
         }
 
         getActivity().runOnUiThread(() -> {

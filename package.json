@@ -1,6 +1,6 @@
 {
   "name": "kaskeluar",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "KasKeluar - catatan kas usaha, offline-first, sinkron ke MySQL php.id.",
   "scripts": {
